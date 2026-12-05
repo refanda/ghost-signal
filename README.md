@@ -1,8 +1,8 @@
 # GHOST SIGNAL
 
-[![make.fun](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/c/best-space-exploration-game-20261204-1200)
-[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/urfckingboyy/space-game-v2/rank.svg)](https://make.fun/c/best-space-exploration-game-20261204-1200)
-[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/urfckingboyy/space-game-v2/reward.svg)](https://make.fun/c/best-space-exploration-game-20261204-1200)
+[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 
 Pilot the survey rover of the ship DSV LANTERN across the Pale Reach — six
 worlds, fourteen survey sites, nine refits — and outrace the rival Capt. Sable
