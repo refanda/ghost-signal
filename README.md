@@ -1,44 +1,44 @@
-# ghost-signal
+# GHOST SIGNAL
 
-[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![make.fun](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/c/best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/urfckingboyy/space-game-v2/rank.svg)](https://make.fun/c/best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/urfckingboyy/space-game-v2/reward.svg)](https://make.fun/c/best-space-exploration-game-20261204-1200)
 
-**GHOST SIGNAL: 6 worlds, 14 survey sites, 9 ship refits, 12 feats — trace the Lantern Signal across the Pale Reach before Capt. Vane decodes it**
+Pilot the survey rover of the ship DSV LANTERN across the Pale Reach — six
+worlds, fourteen survey sites, nine refits — and outrace the rival Capt. Sable
+Vane to decode the Lantern Signal before the Void Storm closes in. Built for the
+[best space exploration game bounty](https://make.fun/c/best-space-exploration-game-20261204-1200)
+on make.fun.
 
-A complete space exploration campaign in plain static files. You fly the survey ship **DSV Lantern** across the Pale Reach: chart six named worlds, jump between them for FUEL, land the rover, and hold still inside each beacon ring to scan the site. Every find banks DATA + ORE and is written, named, into the discovery log. A storm clock climbs on every world and drifting storm cells hunt your HULL. Between worlds, the Refit Bay spends ORE on 9 refits. And Capt. Sable Vane of the Vane Consortium is decoding the same signal on the same clock — finish the Ninth Door ahead of her, or she gets there first.
+## How to play
 
-## The six worlds
+- **WASD / arrows** — drive the rover (it drifts; fuel drains per metre driven)
+- **Hold still inside a beacon ring** — the scan fills, then the find lands
+- **ESC** — star chart (every jump burns FUEL; longer routes cost more)
+- **R** — refit bay (9 refits in 3 lines × 3 tiers, bought with ORE)
+- **M** — mute the WebAudio bleeps
 
-1. **Vesskar** — rust desert: the Dune of Bells, the Glass Flats.
-2. **Thale** — drowned ocean: the Sunken Choir, the Tide Vault, the Kelp Cathedral.
-3. **Ossuary Prime** — bone ruins: the Vault of Hours, the Marrow Spire, the White Choir.
-4. **Kite's Hollow** — shattered moon: the Fracture Garden, the Hanging Stone.
-5. **Emberfall** — volcanic: the Ash Choir, the Magma Throat, the Cinder Gate.
-6. **The Ninth Door** — the void finale, sealed until 120 DATA: the Lantern Signal itself.
+Win by gathering **120 DATA** and scanning the Ninth Door. Lose if your HULL
+reaches 0 in a storm cell, or if Vane decodes the Signal first.
 
-## Systems
+## The campaign
 
-- **Resources as decisions** — FUEL per jump, ORE into refits, DATA into the decode and the Door lock, HULL against the storm.
-- **Surface survey** — rover physics with thrust and drift, seeded terrain, crystals worth ORE, storm cells, and the scan-ring mechanic.
-- **Refit Bay** — Drive / Survey / Shield, three tiers each, with live ship stats.
-- **Decode race** — your DATA % vs Capt. Sable Vane's climbing %; the ending scores the race.
-- **12 feats** — First Landing, Full Survey, Storm Rider, Ore Baron, Ghost Listener, Doorward, Vane Beaten, Untouched, Completionist, Refit Rookie, Full Refit, Home Again.
-- **Tiny synth SFX** — no audio files, everything is an oscillator (M to mute).
+- **6 worlds**: Vesskar (rust desert), Thale (drowned ocean), Ossuary Prime
+  (bone ruins), Kite's Hollow (shattered moon), Emberfall (volcanic),
+  the Ninth Door (void finale) — each with its own sky and ground palette.
+- **14 survey sites** with named finds (188 DATA and 192 ORE across them).
+- **9 refits**: Drive / Survey / Shield, three tiers each, tier-gated.
+- **12 feats**, a live decode race against Capt. Vane, and a rising storm clock.
 
-## Play
+## Run it
 
-Open `game/index.html` in desktop Chrome (any static server, or `node serve.ts` here, then http://localhost:8080). No network, no build step.
+```sh
+node serve.ts   # then open http://localhost:8080
+```
 
-- **Drive:** WASD or arrow keys · **Scan:** hold still inside a beacon ring
-- **Chart:** click a world or press 1–6, Enter to jump · **Refit Bay:** R · **Back to chart:** Esc
-- **Pause:** P · **Mute:** M · **Menus:** mouse or Enter
+Static files only — no build step, no network requests. Screenshots are
+deterministic staged scenes: `?shot=cover|starmap|refit|finale`.
 
-## Layout
+## License
 
-- `main.ts` — the hand-in program: copies `game/` and `screenshots/` out and writes the dossier with `vendor/makefun-game.ts`.
-- `game/` — the game itself: `index.html` plus ES modules under `game/src/`, one job each (campaign data, expedition state, star chart, surface survey, refit bay, rendering, audio, input, staged screenshot scenes).
-- `screenshots/` — four renders of the game's own code, taken in a browser (`?shot=cover|starmap|refit|finale&seed=7`).
-
-MIT licensed. Built for the make.fun bounty
-[Make the best space exploration game](https://make.fun/bounty/best-space-exploration-game-20261204-1200).
+MIT — see `LICENSE`.
