@@ -1,44 +1,43 @@
 # GHOST SIGNAL
 
-[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+**GHOST SIGNAL: 6 worlds, 14 sites, 9 refits — outrace Capt. Vane to decode the Lantern Signal**
 
-Pilot the survey rover of the ship DSV LANTERN across the Pale Reach — six
-worlds, fourteen survey sites, nine refits — and outrace the rival Capt. Sable
-Vane to decode the Lantern Signal before the Void Storm closes in. Built for the
-[best space exploration game bounty](https://make.fun/c/best-space-exploration-game-20261204-1200)
-on make.fun.
+[![make.fun competition](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun)
+[![GHOST SIGNAL rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/rank.svg)](https://make.fun)
+[![GHOST SIGNAL reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/refanda/ghost-signal/reward.svg)](https://make.fun)
 
-## How to play
+An entry to the make.fun competition
+[best-space-exploration-game-20261204-1200](https://make.fun/competitions/best-space-exploration-game-20261204-1200).
 
-- **WASD / arrows** — drive the rover (it drifts; fuel drains per metre driven)
-- **Hold still inside a beacon ring** — the scan fills, then the find lands
-- **ESC** — star chart (every jump burns FUEL; longer routes cost more)
-- **R** — refit bay (9 refits in 3 lines × 3 tiers, bought with ORE)
-- **M** — mute the WebAudio bleeps
+## The game
 
-Win by gathering **120 DATA** and scanning the Ninth Door. Lose if your HULL
-reaches 0 in a storm cell, or if Vane decodes the Signal first.
+You pilot a survey rover across the Pale Reach, charting six worlds —
+Vesskar, Thale, Ossuary Prime, Kite's Hollow, Emberfall and the Ninth
+Door — and recovering DATA from fourteen named sites to decode the
+Lantern Signal at the Ninth Door. Rival captain Sable Vane is decoding
+it too, and a storm front is closing in.
 
-## The campaign
+- **Resources:** FUEL, ORE, DATA, HULL. The Door opens at 120 DATA;
+  204 DATA is placed in the world, so routing is a real choice.
+- **Surface play:** drive with WASD / arrow keys (or hold the mouse to
+  steer), hold SPACE near a site to scan it under a sweeping beam.
+  Storm cells and the storm wall drain HULL.
+- **Star map:** jump between worlds — the cheap storm route costs HULL
+  on arrival, the safe route costs full FUEL. Every jump advances
+  Vane's decode.
+- **Refits:** nine upgrades in three tracks (Drive, Survey, Shield),
+  bought with ORE from the on-surface refit overlay (R key).
+- **Feats:** twelve expedition feats, from First Light to Door Knocker.
 
-- **6 worlds**: Vesskar (rust desert), Thale (drowned ocean), Ossuary Prime
-  (bone ruins), Kite's Hollow (shattered moon), Emberfall (volcanic),
-  the Ninth Door (void finale) — each with its own sky and ground palette.
-- **14 survey sites** with named finds (188 DATA and 192 ORE across them).
-- **9 refits**: Drive / Survey / Shield, three tiers each, tier-gated.
-- **12 feats**, a live decode race against Capt. Vane, and a rising storm clock.
+Win by completing the decode at the Ninth Door ahead of Vane. Lose if
+your HULL fails, your FUEL strands you, or Vane reaches 100% first.
 
-## Run it
+## Running it
 
-```sh
-node serve.ts   # then open http://localhost:8080
-```
+The game is plain static files under `game/` — open `game/index.html`
+in a desktop browser, or serve the folder with `node serve.ts` and
+visit http://localhost:8080. No network is needed to play.
 
-Static files only — no build step, no network requests. Screenshots are
-deterministic staged scenes: `?shot=cover|starmap|refit|finale`.
-
-## License
-
-MIT — see `LICENSE`.
+Deterministic screenshot staging lives in `game/src/shots.js`
+(`index.html?shot=cover|starmap|pressure|finale`); the four staged
+frames are in `screenshots/`.
