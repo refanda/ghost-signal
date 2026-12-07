@@ -1,146 +1,123 @@
-// GHOST SIGNAL — deterministic staged scenes for the four screenshots. A shot
-// sets the exact state, freezes time, and renders one fixed frame, so the same
-// ?shot= + seed renders the same image every time.
+// Deterministic screenshot staging: `index.html?shot=cover|starmap|pressure|finale`
+// freezes a seeded, mid-expedition scene — fixed rover and storm positions,
+// fixed resource numbers, animation phase locked — so the four screenshots
+// can be regenerated identically after any visual change.
 
-import { GROUND_Y, awardFeat, jumpTo } from './state.js';
-import { SITES } from './campaign.js';
+import { WORLDS, worldById } from './campaign.js';
+import { createExpedition } from './state.js';
+import { createSurface } from './surface.js';
 
-function setLog(state) {
-  state.log = [
-    { find: 'The Hourglass Engine', data: 15, ore: 14, world: 'Ossuary Prime' },
-    { find: 'Marrow Crystal', data: 14, ore: 17, world: 'Ossuary Prime' },
-    { find: 'Choir of the Hollow', data: 15, ore: 13, world: 'Ossuary Prime' },
-    { find: 'The Drowned Hymn', data: 14, ore: 13, world: 'Thale' },
-    { find: 'Vitrified Signal Glass', data: 13, ore: 12, world: 'Vesskar' },
-  ];
+export const SHOT_NAMES = ['cover', 'starmap', 'pressure', 'finale'];
+
+const FINDS_SO_FAR = [
+  { find: 'Bone Relic', site: 'Bone Ruins', world: 'Vesskar', data: 14, ore: 20 },
+  { find: 'Signal Corpse', site: 'Listening Post', world: 'Vesskar', data: 10, ore: 0 },
+  { find: 'Antenna Heart', site: 'Buried Antenna', world: 'Vesskar', data: 12, ore: 10 },
+  { find: 'Glass Pearl', site: 'Glass Reef', world: 'Thale', data: 14, ore: 0 },
+  { find: 'Choir Bell', site: 'Sunken Choir Bell', world: 'Thale', data: 16, ore: 15 },
+  { find: 'Relay Ghost', site: 'Frozen Relay', world: 'Thale', data: 10, ore: 0 },
+  { find: 'Marrow Star', site: 'Ribcage Cathedral', world: 'Ossuary Prime', data: 18, ore: 0 },
+  { find: 'Vault Psalm', site: 'Marrow Vault', world: 'Ossuary Prime', data: 12, ore: 25 },
+  { find: 'Cairn Map', site: "Pilgrim's Cairn", world: 'Ossuary Prime', data: 10, ore: 0 },
+];
+
+function baseShotState() {
+  const state = createExpedition();
+  state.log = FINDS_SO_FAR.slice(0, 5).map((f) => ({ ...f }));
+  state.scannedSiteIds = ['listening-post', 'buried-antenna', 'glass-reef', 'sunken-choir-bell', 'frozen-relay'];
+  state.earnedFeatIds = ['first-light', 'far-reach', 'choir-heard'];
+  state.featsLog = ['First Light', 'Far Reach', 'Choir Heard'];
+  return state;
 }
 
-function freeze(state) {
-  state.frozen = true;
-  state.shotTime = 1.6;
+export function stageShot(name) {
+  const state = baseShotState();
+  let surf = null;
+  let selected = -1;
+
+  if (name === 'cover') {
+    state.scene = 'surface';
+    state.worldIndex = 0;
+    state.fuel = 46;
+    state.ore = 35;
+    state.data = 71;
+    state.hull = 82;
+    state.vanePercent = 47;
+    state.scannedSiteIds = ['listening-post', 'buried-antenna'];
+    state.log = FINDS_SO_FAR.slice(0, 4).map((f) => ({ ...f }));
+    surf = createSurface(WORLDS[0], 11);
+    surf.rover.x = 380;
+    surf.rover.y = 660;
+    surf.rover.dir = 1;
+    surf.roverScale = 1.75;
+    surf.cells = [
+      { x: 105, y: 300, vx: 0, vy: 0, size: 300, spin: 0.6 },
+      { x: 1195, y: 560, vx: 0, vy: 0, size: 330, spin: 2.1 },
+    ];
+    surf.stormLeft = 62;
+    surf.scan = { site: WORLDS[0].sites[0], progress: 0.55 };
+    state.banner = { title: 'FOUND: BONE RELIC +14 DATA', sub: 'Bone Ruins, Vesskar', until: 1e9 };
+  } else if (name === 'starmap') {
+    state.scene = 'starmap';
+    state.worldIndex = 1; // Thale, choosing the jump to Ossuary Prime
+    state.fuel = 52;
+    state.ore = 35;
+    state.data = 71;
+    state.hull = 88;
+    state.vanePercent = 47;
+    selected = 2;
+  } else if (name === 'pressure') {
+    state.scene = 'surface';
+    state.worldIndex = 2;
+    state.fuel = 18;
+    state.ore = 35;
+    state.data = 96;
+    state.hull = 23;
+    state.vanePercent = 63;
+    state.ownedRefitIds = ['ion-skids'];
+    state.scannedSiteIds = ['bone-ruins', 'listening-post', 'buried-antenna', 'glass-reef', 'sunken-choir-bell', 'frozen-relay'];
+    surf = createSurface(worldById('ossuary'), 23);
+    surf.rover.x = 350;
+    surf.rover.y = 600;
+    surf.rover.dir = 1;
+    surf.roverScale = 1.3;
+    surf.cells = [{ x: 170, y: 430, vx: 0, vy: 0, size: 430, spin: 0.9 }];
+    surf.stormLeft = 21;
+    state.refitOpen = true;
+    state.refitStaged = true;
+  } else if (name === 'finale') {
+    state.scene = 'finale';
+    state.worldIndex = 5;
+    state.fuel = 24;
+    state.ore = 60;
+    state.data = 120;
+    state.hull = 76;
+    state.vanePercent = 88;
+    state.log = FINDS_SO_FAR.map((f) => ({ ...f }));
+    state.scannedSiteIds = [
+      'bone-ruins', 'listening-post', 'buried-antenna', 'glass-reef', 'sunken-choir-bell',
+      'frozen-relay', 'ribcage-cathedral', 'marrow-vault', 'pilgrims-cairn',
+    ];
+    state.earnedFeatIds = ['first-light', 'far-reach', 'choir-heard', 'bone-reader', 'prospector', 'door-knocker'];
+    state.featsLog = ['First Light', 'Far Reach', 'Choir Heard', 'Bone Reader', 'Prospector', 'Door Knocker'];
+    surf = createSurface(WORLDS[5], 5);
+    surf.rover.x = 400;
+    surf.rover.y = 655;
+    surf.rover.dir = 1;
+    surf.roverScale = 1.6;
+    surf.cells = [];
+    state.banner = { title: 'DECODE COMPLETE — YOU 100% · VANE 88%', sub: 'The Lantern Signal opens the Ninth Door', until: 1e9 };
+    state.finaleStaged = true;
+  }
+  return { state, surf, selected };
 }
 
-// 1-cover: Ossuary Prime, rover LARGE mid-scan at the Vault of Hours, 55%.
-export function shotCover(state) {
-  state.screen = 'surface';
-  state.worldIndex = 2;
-  state.rover.x = 690;
-  state.rover.y = GROUND_Y;
-  state.rover.facing = 1;
-  state.fuel = 86;
-  state.ore = 58;
-  state.data = 71;
-  state.hull = 82;
-  state.storm = 34;
-  state.vane = 52;
-  state.scanned = new Set(['white-choir', 'marrow-spire']);
-  state.scan = { siteId: 'vault-hours', progress: 0.55, locked: false };
-  state.feats = new Set(['first-light', 'first-refit', 'first-jump', 'world-complete']);
-  setLog(state);
-  state.banner = {
-    title: 'DISCOVERY — Choir of the Hollow',
-    sub: '+15 DATA · +13 ORE — The White Choir',
-    until: 9999,
-  };
-  state.stormCells = [
-    { x: 150, y: 250, r: 74, angle: 0.6, drift: 8 },
-    { x: 640, y: 240, r: 54, angle: 2.1, drift: 9 },
-    { x: 900, y: 300, r: 58, angle: 4.0, drift: 7 },
-  ];
-  freeze(state);
+// Extra assets a staged frame needs before it can be drawn identically.
+export function shotAssets(name) {
+  const assets = ['assets/rover.png', 'assets/vortex.png'];
+  if (name === 'starmap') return WORLDS.map((w) => w.planet);
+  if (name === 'cover') assets.push(WORLDS[0].backdrop);
+  if (name === 'pressure') assets.push(worldById('ossuary').backdrop);
+  if (name === 'finale') assets.push(WORLDS[5].backdrop);
+  return assets;
 }
-
-// 2-starmap: the chart, all six worlds, Ossuary Prime selected.
-export function shotStarmap(state) {
-  state.screen = 'starmap';
-  state.worldIndex = 1;
-  state.selectedWorld = 2;
-  state.fuel = 74;
-  state.ore = 58;
-  state.data = 71;
-  state.hull = 82;
-  state.storm = 34;
-  state.vane = 52;
-  state.scanned = new Set(['dune-bells', 'glass-flats', 'sunken-choir', 'tide-vault', 'kelp-cathedral']);
-  state.feats = new Set(['first-light', 'first-refit', 'first-jump']);
-  setLog(state);
-  state.banner = null;
-  freeze(state);
-}
-
-// 3-refit: the bay, one tier-1 refit fitted, a tier-2 affordable.
-export function shotRefit(state) {
-  state.screen = 'refit';
-  state.fuel = 74;
-  state.ore = 96;
-  state.data = 71;
-  state.hull = 82;
-  state.storm = 34;
-  state.vane = 52;
-  state.refits = new Set(['ion-skids']);
-  state.scanned = new Set(['dune-bells', 'glass-flats', 'sunken-choir']);
-  state.feats = new Set(['first-light', 'first-refit']);
-  state.log = [
-    { find: 'The Drowned Hymn', data: 14, ore: 13, world: 'Thale' },
-    { find: 'Vitrified Signal Glass', data: 13, ore: 12, world: 'Vesskar' },
-    { find: 'The Bell Choir', data: 12, ore: 14, world: 'Vesskar' },
-  ];
-  state.banner = null;
-  freeze(state);
-}
-
-// 4-finale: the Ninth Door, rover large beneath it mid-scan, decode complete.
-export function shotFinale(state) {
-  state.screen = 'surface';
-  state.worldIndex = 5;
-  state.rover.x = 540;
-  state.rover.y = GROUND_Y;
-  state.rover.facing = 1;
-  state.fuel = 22;
-  state.ore = 41;
-  state.data = 120;
-  state.hull = 64;
-  state.storm = 83;
-  state.vane = 88;
-  const survey = SITES.filter((s) => !s.door).map((s) => s.id);
-  state.scanned = new Set(survey);
-  state.scan = { siteId: 'ninth-door', progress: 0.62, locked: false };
-  state.feats = new Set([
-    'first-light', 'first-refit', 'first-jump', 'world-complete', 'master-surveyor',
-    'beat-vane-50', 'beat-vane-100', 'storm-survivor', 'century', 'one-fifty',
-  ]);
-  state.log = [
-    { find: 'The Gate Keystone', data: 16, ore: 18, world: 'Emberfall' },
-    { find: 'Throat of the World', data: 16, ore: 15, world: 'Emberfall' },
-    { find: 'The Ash Canticle', data: 15, ore: 16, world: 'Emberfall' },
-    { find: 'The Levitation Key', data: 15, ore: 14, world: "Kite's Hollow" },
-    { find: 'Shardblossom', data: 14, ore: 15, world: "Kite's Hollow" },
-  ];
-  state.banner = {
-    title: 'DECODE COMPLETE — THE DOOR IS OPEN',
-    sub: 'YOU 100% · VANE 88% — the Lantern Signal answers',
-    until: 9999,
-  };
-  state.stormCells = [
-    { x: 140, y: 260, r: 78, angle: 0.6, drift: 8 },
-    { x: 700, y: 240, r: 54, angle: 2.1, drift: 9 },
-    { x: 920, y: 320, r: 58, angle: 4.0, drift: 7 },
-  ];
-  freeze(state);
-}
-
-export const SHOTS = {
-  cover: shotCover,
-  starmap: shotStarmap,
-  refit: shotRefit,
-  finale: shotFinale,
-};
-
-export function applyShot(state, name) {
-  const fn = SHOTS[name];
-  if (!fn) return false;
-  fn(state);
-  return true;
-}
-
-export { awardFeat, jumpTo };

@@ -1,90 +1,171 @@
-// GHOST SIGNAL — the Refit Bay: nine refit cards in three lines of three
-// tiers, with FITTED / BUY / LOCKED states, current rover stats, and the ORE
-// balance. Buying one changes how the rover drives, scans, and weathers storms.
+// The refit overlay: nine upgrades in three tracks of three tiers, bought
+// with ORE while the surface stays visible behind the panel. A tier can be
+// bought only when the tier below it in the same track is already installed.
 
-import { refitState, statsOf } from './state.js';
-import { REFITS } from './campaign.js';
-import {
-  drawBanner, drawFooter, drawHud, drawObjective, drawRaceBars,
-  panel, text,
-} from './render.js';
+import { REFITS, REFIT_TRACKS } from './campaign.js';
+import { sfx } from './audio.js';
+import { drawButton, pointInRect } from './render.js';
 
-const CARD_W = 300;
-const CARD_H = 132;
-const CARD_X = [40, 380, 720];
-const CARD_Y = [150, 300, 450];
-
-export function refitCardAt(x, y) {
-  for (let i = 0; i < REFITS.length; i++) {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const cx = CARD_X[col];
-    const cy = CARD_Y[row];
-    if (x >= cx && x <= cx + CARD_W && y >= cy && y <= cy + CARD_H) return REFITS[i].id;
-  }
-  return null;
+export function refitTierOwned(state, track, tier) {
+  return REFITS.some(
+    (r) => r.track === track && r.tier === tier && state.ownedRefitIds.includes(r.id),
+  );
 }
 
-export function drawRefit(ctx, state) {
-  const g = ctx.createLinearGradient(0, 0, 0, 800);
-  g.addColorStop(0, '#0a0a20');
-  g.addColorStop(1, '#171733');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 1280, 800);
-  text(ctx, 'REFIT BAY — DSV LANTERN', 40, 100, 26, '#ffcf3f');
-  text(ctx, 'Spend ORE to rebuild the rover. Tier 2 needs tier 1 fitted; tier 3 needs tier 2.', 40, 126, 14, 'rgba(255,255,255,0.7)', 'left', 'normal');
-  text(ctx, `ORE BALANCE: ${state.ore}`, 1060, 100, 18, '#ffb347', 'left', 'bold');
+export function refitStatus(state, refit) {
+  if (state.ownedRefitIds.includes(refit.id)) return 'installed';
+  if (refit.tier > 1 && !refitTierOwned(state, refit.track, refit.tier - 1)) return 'locked';
+  if (state.ore < refit.cost) return 'poor';
+  return 'buyable';
+}
 
-  const lines = ['DRIVE', 'SURVEY', 'SHIELD'];
-  for (let row = 0; row < 3; row++) {
-    text(ctx, `${lines[row]} LINE`, CARD_X[0], CARD_Y[row] - 12, 13, '#ffcf3f');
-    for (let col = 0; col < 3; col++) {
-      const refit = REFITS[row * 3 + col];
-      const st = refitState(state, refit);
-      const cx = CARD_X[col];
-      const cy = CARD_Y[row];
-      const fitted = st === 'FITTED';
-      const locked = st === 'LOCKED';
-      panel(ctx, cx, cy, CARD_W, CARD_H,
-        fitted ? 'rgba(20,80,40,0.85)' : locked ? 'rgba(255,255,255,0.05)' : 'rgba(8,10,24,0.88)',
-        fitted ? '#37d67a' : locked ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.25)');
-      text(ctx, `TIER ${refit.tier}`, cx + 16, cy + 26, 11, 'rgba(255,255,255,0.6)');
-      text(ctx, refit.name, cx + 16, cy + 52, 19, fitted ? '#7dffa8' : locked ? 'rgba(255,255,255,0.45)' : '#ffffff');
-      text(ctx, refit.effect, cx + 16, cy + 76, 12, locked ? 'rgba(255,255,255,0.4)' : '#cfd6ff', 'left', 'normal');
-      const stateLabel = fitted ? '✓ FITTED' : locked ? 'LOCKED — FIT TIER ' + (refit.tier - 1) + ' FIRST' : st === 'BUY' ? `BUY — ${refit.cost} ORE` : `NEED ${refit.cost} ORE`;
-      text(ctx, stateLabel, cx + 16, cy + 106, 14, fitted ? '#7dffa8' : locked ? '#ff7a6a' : st === 'BUY' ? '#ffcf3f' : 'rgba(255,255,255,0.55)');
+export function buyRefit(state, refit) {
+  if (refitStatus(state, refit) !== 'buyable') {
+    sfx.denied();
+    return false;
+  }
+  state.ore -= refit.cost;
+  state.ownedRefitIds.push(refit.id);
+  if (refit.id === 'aegis-field') state.maxHull = 140;
+  sfx.buy();
+  return true;
+}
+
+export function refitCardRect(trackIndex, tierIndex) {
+  return { x: 70 + trackIndex * 396, y: 196 + tierIndex * 148, w: 372, h: 132 };
+}
+
+export function refitCloseRect() {
+  return { x: 490, y: 676, w: 300, h: 58 };
+}
+
+// Staged variant for the pressure screenshot: the world stays visible on the
+// left while four large cards — the installed Ion Skids and the three
+// unaffordable tier prizes — fill a panel on the right.
+export function drawRefitSpotlight(ctx, state) {
+  const panel = { x: 570, y: 130, w: 655, h: 660 };
+  ctx.fillStyle = 'rgba(12,10,26,0.94)';
+  ctx.beginPath();
+  ctx.roundRect(panel.x, panel.y, panel.w, panel.h, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,190,110,0.7)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#ffd9a0';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ROVER REFITS', panel.x + 28, panel.y + 42);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ff6a5e';
+  ctx.fillText(`ORE ${Math.floor(state.ore)}`, panel.x + panel.w - 28, panel.y + 42);
+  ctx.textAlign = 'left';
+
+  const featured = ['ion-skids', 'plasma-treads', 'relic-lens', 'aegis-field'];
+  featured.forEach((id, i) => {
+    const refit = REFITS.find((r) => r.id === id);
+    const installed = state.ownedRefitIds.includes(id);
+    const rect = { x: panel.x + 24, y: panel.y + 84 + i * 136, w: panel.w - 48, h: 124 };
+    ctx.fillStyle = installed ? 'rgba(24,52,44,0.95)' : 'rgba(30,26,48,0.95)';
+    ctx.beginPath();
+    ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+    ctx.fill();
+    ctx.strokeStyle = installed ? '#7fe8d8' : 'rgba(255,190,110,0.6)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#f4ead8';
+    ctx.font = 'bold 30px Georgia, serif';
+    ctx.fillText(refit.name, rect.x + 20, rect.y + 40);
+    ctx.font = '21px Georgia, serif';
+    ctx.fillStyle = '#cfc7b8';
+    ctx.fillText(refit.effect, rect.x + 20, rect.y + 80);
+    ctx.font = 'bold 31px Georgia, serif';
+    ctx.textAlign = 'right';
+    if (installed) {
+      ctx.fillStyle = '#7fe8d8';
+      ctx.fillText('INSTALLED', rect.x + rect.w - 20, rect.y + 62);
+    } else {
+      ctx.fillStyle = '#ff6a5e';
+      ctx.fillText(`${refit.cost} ORE`, rect.x + rect.w - 20, rect.y + 62);
+    }
+    ctx.textAlign = 'left';
+  });
+  ctx.fillStyle = '#ffd9a0';
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.fillText('Every prize costs more ORE than you carry.', panel.x + 28, panel.y + panel.h - 24);
+}
+
+const TRACK_TITLES = { drive: 'DRIVE', survey: 'SURVEY', shield: 'SHIELD' };
+
+export function drawRefitOverlay(ctx, state) {
+  ctx.fillStyle = 'rgba(5,4,14,0.45)';
+  ctx.fillRect(0, 0, 1280, 800);
+  ctx.fillStyle = 'rgba(12,10,26,0.94)';
+  ctx.beginPath();
+  ctx.roundRect(40, 108, 1200, 640);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,190,110,0.7)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffd9a0';
+  ctx.font = 'bold 36px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ROVER REFITS', 70, 152);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffbe6e';
+  ctx.fillText(`ORE ${Math.floor(state.ore)}`, 1210, 152);
+  ctx.textAlign = 'left';
+
+  REFIT_TRACKS.forEach((track, ti) => {
+    ctx.fillStyle = '#7fe8d8';
+    ctx.font = 'bold 22px Georgia, serif';
+    ctx.fillText(TRACK_TITLES[track], 70 + ti * 396, 178 + 0, );
+    const trackRefits = REFITS.filter((r) => r.track === track).sort((a, b) => a.tier - b.tier);
+    trackRefits.forEach((refit, tierIdx) => {
+      const rect = refitCardRect(ti, tierIdx);
+      const status = refitStatus(state, refit);
+      ctx.fillStyle = status === 'installed' ? 'rgba(24,52,44,0.95)' : 'rgba(30,26,48,0.95)';
+      ctx.beginPath();
+      ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+      ctx.fill();
+      ctx.strokeStyle = status === 'buyable' ? '#ffbe6e' : 'rgba(160,155,180,0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#f4ead8';
+      ctx.font = 'bold 25px Georgia, serif';
+      ctx.fillText(refit.name, rect.x + 18, rect.y + 34);
+      ctx.font = '20px Georgia, serif';
+      ctx.fillStyle = '#cfc7b8';
+      ctx.fillText(refit.effect, rect.x + 18, rect.y + 66);
+      ctx.font = 'bold 23px Georgia, serif';
+      if (status === 'installed') {
+        ctx.fillStyle = '#7fe8d8';
+        ctx.fillText('INSTALLED', rect.x + 18, rect.y + 104);
+      } else if (status === 'locked') {
+        ctx.fillStyle = '#9a97a8';
+        ctx.fillText(`LOCKED — needs tier ${refit.tier - 1}`, rect.x + 18, rect.y + 104);
+      } else {
+        ctx.fillStyle = status === 'buyable' ? '#ffbe6e' : '#ff6a5e';
+        ctx.fillText(`${refit.cost} ORE — click to install`, rect.x + 18, rect.y + 104);
+      }
+    });
+  });
+
+  drawButton(ctx, refitCloseRect(), 'CLOSE (R)', { size: 23 });
+}
+
+export function refitOverlayClick(state, x, y) {
+  if (pointInRect(x, y, refitCloseRect())) return 'close';
+  for (let ti = 0; ti < REFIT_TRACKS.length; ti++) {
+    for (let tier = 0; tier < 3; tier++) {
+      const rect = refitCardRect(ti, tier);
+      if (pointInRect(x, y, rect)) {
+        const refit = REFITS.find((r) => r.track === REFIT_TRACKS[ti] && r.tier === tier + 1);
+        return buyRefit(state, refit) ? `bought:${refit.id}` : `denied:${refit.id}`;
+      }
     }
   }
-
-  // current rover stats, so a purchase visibly changes something
-  const s = statsOf(state);
-  panel(ctx, 1060, 180, 200, 380, 'rgba(8,10,24,0.88)');
-  text(ctx, 'ROVER STATS', 1076, 210, 14, '#ffcf3f');
-  const rows = [
-    ['Top speed', `${s.topSpeed} px/s`],
-    ['Handling', `${s.handling}%`],
-    ['Scan time', `${s.scanSeconds}s`],
-    ['Scan ring', `${s.scanRing} px`],
-    ['Storm hit', `−${s.stormDamage} hull`],
-    ['Storm clock', `${s.stormClock}% rate`],
-    ['Refits fitted', `${state.refits.size}/9`],
-  ];
-  let y = 240;
-  for (const [label, value] of rows) {
-    text(ctx, label, 1076, y, 12, 'rgba(255,255,255,0.65)', 'left', 'normal');
-    text(ctx, value, 1244, y, 12, '#ffffff', 'right', 'bold');
-    y += 28;
-  }
-  ctx.fillStyle = 'rgba(255,255,255,0.25)';
-  ctx.fillRect(1076, y + 4, 168, 1);
-  text(ctx, 'A fitted line changes', 1076, y + 30, 12, 'rgba(255,255,255,0.6)', 'left', 'normal');
-  text(ctx, 'the next drive, the', 1076, y + 50, 12, 'rgba(255,255,255,0.6)', 'left', 'normal');
-  text(ctx, 'next scan, the next', 1076, y + 70, 12, 'rgba(255,255,255,0.6)', 'left', 'normal');
-  text(ctx, 'storm you survive.', 1076, y + 90, 12, 'rgba(255,255,255,0.6)', 'left', 'normal');
-
-  drawHud(ctx, state);
-  drawRaceBars(ctx, state, 16, 730, 560);
-  drawObjective(ctx, state);
-  drawFooter(ctx, state);
-  drawBanner(ctx, state);
+  return null;
 }
